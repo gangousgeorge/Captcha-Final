@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacy Captcha</title>
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+<h1 class="verify-header">slide to verify you are not a robot</h1>
+
+<!-- Two tracking eyes flanking the box -->
+<div class="eye-wrapper eye-left" id="eye-wrapper-left">
+  <div class="eye-tracker" id="pupil-left">
+    <img src="Img/eye.jpeg" class="eye-tracker-img" alt="eye">
+    <div class="eye-pupil-dot" id="dot-left"></div>
+  </div>
+</div>
+<div class="eye-wrapper eye-right" id="eye-wrapper-right">
+  <div class="eye-tracker" id="pupil-right">
+    <img src="Img/eye.jpeg" class="eye-tracker-img" alt="eye">
+    <div class="eye-pupil-dot" id="dot-right"></div>
+  </div>
+</div>
+
+<div class="captcha-container">
+  <div class="slider-container">
+    <input type="range" id="captcha-slider" min="0" max="100" value="0">
+    <div id="upload-feed" aria-live="polite">
+      <div class="upload-line" id="upload-line-1"></div>
+      <div class="upload-line" id="upload-line-2"></div>
+    </div>
+    <label for="captcha-slider" id="slider-label">(by sliding you consent to give us all your information)</label>
+  </div>
+
+  <div class="settings">
+
+    <div class="toggle-row">
+      <span>give us access to your children</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="opt1" checked>
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <span>give us access to your deepest secrets</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="opt2" checked>
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <span>give us access to test neuralink on your brain</span>
+      <label class="toggle-switch">
+        <input type="checkbox" id="opt3" checked>
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
+
+  </div>
+</div>
+
+<div id="warning-message"></div>
+<div id="warning-message-2"></div>
+
+<div id="agent-alert-overlay">
+  <div id="agent-alert-text">sending agents to your location</div>
+</div>
+
+<!-- Modal -->
+<div id="alert-modal" class="modal">
+  <div class="modal-content">
+    <span id="close-modal">&times;</span>
+    <img src="Img/Zuck.webp" alt="Zuck" id="zuck-img">
+    <p id="modal-text">i'm afraid i can't do that</p>
+  </div>
+</div>
+
+<script>
+function showModal() {
+  document.getElementById('alert-modal').style.display = 'block';
+}
+
+window.onload = function () {
+  document.getElementById('close-modal').onclick = function () {
+    document.getElementById('alert-modal').style.display = 'none';
+  };
+
+  window.onclick = function (event) {
+    var modal = document.getElementById('alert-modal');
+    if (event.target == modal) modal.style.display = 'none';
+  };
+
+  var toggleAttempts = 0;
+  var warningShown = false;
+  var secondWarningShown = false;
+  var alertTriggered = false;
+
+  function handleToggleOffAttempt(id) {
+    toggleAttempts++;
+    if (toggleAttempts >= 2 && !warningShown) {
+      warningShown = true;
+      var warningDiv = document.getElementById('warning-message');
+      warningDiv.textContent = 'we have your address and suggest you stop';
+      warningDiv.classList.add('show');
+    }
+
+    if (warningShown && toggleAttempts >= 3 && !secondWarningShown) {
+      secondWarningShown = true;
+      var warningDiv2 = document.getElementById('warning-message-2');
+      warningDiv2.textContent = 'last warning';
+      warningDiv2.classList.add('show');
+    }
+
+    if (secondWarningShown && toggleAttempts >= 4 && !alertTriggered) {
+      alertTriggered = true;
+      document.getElementById('agent-alert-overlay').classList.add('show');
+      document.getElementById('alert-modal').style.display = 'none';
+    }
+
+    var img = document.getElementById('zuck-img');
+    if (id === 'opt3') {
+      img.src = 'Img/elon-musk-ai.jpg';
+    } else if (id === 'opt2') {
+      img.src = 'Img/hq720.jpg';
+    } else {
+      img.src = 'Img/Zuck.webp';
+    }
+    showModal();
+  }
+
+  ['opt1', 'opt2', 'opt3'].forEach(function (id) {
+    var cb = document.getElementById(id);
+    cb.addEventListener('change', function () {
+      if (!cb.checked) {
+        cb.checked = true;
+        handleToggleOffAttempt(id);
+      }
+    });
+  });
+
+  // Add drag-to-pull for toggle switches
+  var toggleDragState = {};
+  var onPositionX = 26;
+  var offPositionX = 0;
+  ['opt1', 'opt2', 'opt3'].forEach(function (id) {
+    toggleDragState[id] = { isDragging: false, dragStart: 0, lastThumbX: onPositionX };
+    var toggleLabel = document.querySelector('input[id="' + id + '"]').closest('.toggle-switch');
+    var thumb = toggleLabel.querySelector('.toggle-thumb');
+
+    toggleLabel.addEventListener('mousedown', function (e) {
+      toggleDragState[id].isDragging = true;
+      toggleDragState[id].dragStart = e.clientX;
+      toggleLabel.classList.add('drag-active');
+      e.preventDefault();
+    });
+
+    toggleLabel.addEventListener('touchstart', function (e) {
+      toggleDragState[id].isDragging = true;
+      toggleDragState[id].dragStart = e.touches[0].clientX;
+      toggleLabel.classList.add('drag-active');
+      e.preventDefault();
+    });
+
+    toggleLabel.addEventListener('dragstart', function (e) {
+      e.preventDefault();
+    });
+
+    toggleDragState[id].thumb = thumb;
+    toggleDragState[id].label = toggleLabel;
+  });
+
+  document.addEventListener('mousemove', function (e) {
+    ['opt1', 'opt2', 'opt3'].forEach(function (id) {
+      if (toggleDragState[id].isDragging) {
+        var dragDist = e.clientX - toggleDragState[id].dragStart;
+        var thumbX = Math.max(offPositionX, Math.min(onPositionX, onPositionX + dragDist));
+        toggleDragState[id].lastThumbX = thumbX;
+        toggleDragState[id].thumb.style.transform = 'translateY(-50%) translateX(' + thumbX + 'px)';
+      }
+    });
+  });
+
+  document.addEventListener('touchmove', function (e) {
+    ['opt1', 'opt2', 'opt3'].forEach(function (id) {
+      if (toggleDragState[id].isDragging) {
+        var dragDist = e.touches[0].clientX - toggleDragState[id].dragStart;
+        var thumbX = Math.max(offPositionX, Math.min(onPositionX, onPositionX + dragDist));
+        toggleDragState[id].lastThumbX = thumbX;
+        toggleDragState[id].thumb.style.transform = 'translateY(-50%) translateX(' + thumbX + 'px)';
+      }
+    });
+  });
+
+  document.addEventListener('mouseup', function () {
+    ['opt1', 'opt2', 'opt3'].forEach(function (id) {
+      if (toggleDragState[id].isDragging) {
+        toggleDragState[id].isDragging = false;
+        if (toggleDragState[id].lastThumbX <= 12) {
+          handleToggleOffAttempt(id);
+        }
+        toggleDragState[id].label.classList.remove('drag-active');
+        toggleDragState[id].lastThumbX = onPositionX;
+        toggleDragState[id].thumb.style.transform = 'translateY(-50%) translateX(' + onPositionX + 'px)';
+      }
+    });
+  });
+
+  document.addEventListener('touchend', function () {
+    ['opt1', 'opt2', 'opt3'].forEach(function (id) {
+      if (toggleDragState[id].isDragging) {
+        toggleDragState[id].isDragging = false;
+        if (toggleDragState[id].lastThumbX <= 12) {
+          handleToggleOffAttempt(id);
+        }
+        toggleDragState[id].label.classList.remove('drag-active');
+        toggleDragState[id].lastThumbX = onPositionX;
+        toggleDragState[id].thumb.style.transform = 'translateY(-50%) translateX(' + onPositionX + 'px)';
+      }
+    });
+  });
+
+  var slider = document.getElementById('captcha-slider');
+  var verifyHeader = document.querySelector('.verify-header');
+  var uploadFeed = document.getElementById('upload-feed');
+  var uploadLine1 = document.getElementById('upload-line-1');
+  var uploadLine2 = document.getElementById('upload-line-2');
+  var uploadLogs = [
+    'uploading browser history -> behavior_index.db',
+    'syncing saved passwords -> auth_mirror.tbl',
+    'sending microphone fingerprints -> voiceprint.bin',
+    'packing camera metadata -> visual_trace.log',
+    'archiving location timeline -> geo_stream.csv',
+    'linking contact graph -> social_mesh.json',
+    'pushing keystroke profile -> tempo_model.vec',
+    'transferring purchase records -> ad_profile.sql',
+    'mirroring device identifiers -> hardware_map.txt',
+    'exporting wifi history -> network_stack.ndx',
+    'finalizing consent ledger -> compliance_receipt.sig'
+  ];
+
+  function updateUploadFeed(value) {
+    if (value <= 0) {
+      uploadFeed.style.opacity = '0';
+      uploadLine1.textContent = '';
+      uploadLine2.textContent = '';
+      return;
+    }
+
+    uploadFeed.style.opacity = '1';
+    var pairIndex = (Math.floor(value / 10) * 2) % uploadLogs.length;
+    uploadLine1.textContent = uploadLogs[pairIndex];
+    uploadLine2.textContent = uploadLogs[(pairIndex + 1) % uploadLogs.length];
+  }
+
+  updateUploadFeed(0);
+  slider.addEventListener('input', function () {
+    updateUploadFeed(Number(slider.value));
+    if (slider.value >= 100) {
+      document.getElementById('slider-label').textContent =
+        'we already had it all but your input is noted :)';
+      verifyHeader.textContent =
+        'good human you may continue';
+      uploadLine1.textContent = 'upload complete: full machine profile captured';
+      uploadLine2.textContent = 'replicating to global ad-intelligence cluster';
+      slider.disabled = true;
+    }
+  });
+
+  slider.addEventListener('mousedown', function () {
+    slider.classList.add('grabbing');
+  });
+  slider.addEventListener('touchstart', function () {
+    slider.classList.add('grabbing');
+  });
+
+  slider.addEventListener('mouseup', snapSliderBack);
+  slider.addEventListener('touchend', snapSliderBack);
+
+  function snapSliderBack() {
+    slider.classList.remove('grabbing');
+    if (slider.value < 100) {
+      slider.classList.add('snapping');
+      slider.value = 0;
+      updateUploadFeed(0);
+      setTimeout(function () {
+        slider.classList.remove('snapping');
+      }, 300);
+    }
+  }
+};
+</script>
+
+<script>
+// Eye tracking
+document.addEventListener('mousemove', function(e) {
+  var mx = e.clientX, my = e.clientY;
+  [['eye-wrapper-left','dot-left'],['eye-wrapper-right','dot-right']].forEach(function(pair) {
+    var wrapper = document.getElementById(pair[0]);
+    var pupilDot = document.getElementById(pair[1]);
+    var rect = wrapper.getBoundingClientRect();
+    var cx = rect.left;
+    var cy = rect.top;
+    var angle = Math.atan2(my - cy, mx - cx);
+    var dist  = Math.min(Math.hypot(mx - cx, my - cy), 70);
+    var px = Math.cos(angle) * dist;
+    var py = Math.sin(angle) * dist;
+    pupilDot.style.transform = 'translate(calc(-50% + ' + px + 'px), calc(-50% + ' + py + 'px))';
+  });
+});
+</script>
+</body>
+</html>
